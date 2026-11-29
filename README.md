@@ -22,7 +22,7 @@ Codex Bilingual Reader 是一款支持 **Windows 和 macOS** 的 Zotero 桌面�
 
 当前正式版为 **v1.5.0**，安装兼容范围为 Zotero 8–11。Zotero 10 已有 Windows 实机验证；macOS（Intel / Apple Silicon）已提供环境适配，完整流程及 Zotero 11 的实机验收仍待完成。
 
-> 当前版本仅在 [Release](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) 发布 XPI；仓库源代码尚未同步到 v1.5.0。请通过安装包体验以下功能，不要将仓库源码快照当作当前发行版。
+> 请从 [Release](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) 下载 XPI 安装包体验以下功能。
 
 其中“仅使用选区提问、整篇论文仅手动加入”的说明和截图来自本地 1.5.1 修复，该安装包尚未公开发布；当前可下载正式版仍为 1.5.0。
 
@@ -189,7 +189,7 @@ npm test
 npm run build
 ```
 
-构建产物位于 `build/codex-bilingual-reader.xpi`。注意：公开仓库代码尚未同步 v1.5.0，当前源码构建不等同于该版本 Release 安装包。
+构建产物位于 `build/codex-bilingual-reader.xpi`。
 
 ### 致谢与参考项目
 
@@ -212,7 +212,7 @@ Codex Bilingual Reader is a Zotero desktop plugin for **Windows and macOS**: pre
 
 The current stable release is **v1.5.0**, with installation compatibility for Zotero 8–11. Zotero 10 has been verified on Windows; macOS Intel/Apple Silicon environment support is implemented, while full macOS and Zotero 11 real-device acceptance remains pending.
 
-> v1.5.0 is currently distributed as an XPI in [Releases](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest). Repository source has not yet been synchronized to this version. Use the XPI to try the features below; the source snapshot is not the current release build.
+> Download the XPI from [Releases](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) to try the features below.
 
 The selection-only Q&A/manual paper-addition workflow and its screenshots show the local 1.5.1 fix, whose XPI is not yet public. The current downloadable stable version remains 1.5.0.
 
@@ -379,7 +379,7 @@ npm test
 npm run build
 ```
 
-The distributable is `build/codex-bilingual-reader.xpi`. Public repository source has not yet been synchronized to v1.5.0; building that snapshot does not reproduce the current Release package.
+The distributable is `build/codex-bilingual-reader.xpi`.
 
 ### Acknowledgements and references
 
