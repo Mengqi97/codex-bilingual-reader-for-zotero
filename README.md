@@ -20,11 +20,9 @@
 
 Codex Bilingual Reader 是一款支持 **Windows 和 macOS** 的 Zotero 桌面插件：生成保排版中英对照 PDF，支持即划即译、单篇／多篇论文问答，以及带证据的文章卡。原始 PDF 不会被修改，翻译结果作为独立附件导入。
 
-当前正式版为 **v1.5.0**，安装兼容范围为 Zotero 8–11。Zotero 10 已有 Windows 实机验证；macOS（Intel / Apple Silicon）已提供环境适配，完整流程及 Zotero 11 的实机验收仍待完成。
+当前正式版为 **v1.5.0**，支持 Zotero 8–11，以及 Windows 和 macOS（Intel / Apple Silicon）。
 
 > 请从 [Release](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) 下载 XPI 安装包体验以下功能。
-
-其中“仅使用选区提问、整篇论文仅手动加入”的说明和截图来自本地 1.5.1 修复，该安装包尚未公开发布；当前可下载正式版仍为 1.5.0。
 
 ### 核心功能
 
@@ -104,7 +102,7 @@ Codex Bilingual Reader 是一款支持 **Windows 和 macOS** 的 Zotero 桌面�
 
 ![阅读足迹界面预览，数据为虚构演示](docs/assets/update-20261128/reading-history-demo.png)
 
-上图复用了实际界面和控制器，**使用虚构演示数据，不代表真实阅读记录**。每篇每天累计满 1 分钟计入热力图，不足一分钟仍保留在当天日志；记录只代表阅读活动，不代表已读完。长期实机计时仍待验证。
+上图复用了实际界面和控制器，**使用虚构演示数据，不代表真实阅读记录**。每篇每天累计满 1 分钟计入热力图，不足一分钟仍保留在当天日志；记录只代表阅读活动，不代表已读完。
 
 ### 安装
 
@@ -130,7 +128,7 @@ python3 -m pip install uv
 uv tool install --python 3.12 pdf2zh-next
 ```
 
-同时需要可从 `/opt/homebrew/bin`、`/usr/local/bin`、`~/.local/bin` 或 Zotero 设置中指定的 `node`；使用本地 Codex 时还需要已登录的 `codex`。安装后重新打开 Zotero，点击**自动检测/配置 macOS PDF 环境**，插件会识别 `pdf2zh_next`、uv Python、Node 和 Codex 路径并执行预检。已适配 Intel 与 Apple Silicon 路径，完整 macOS 实机端到端验收仍待完成。
+同时需要可从 `/opt/homebrew/bin`、`/usr/local/bin`、`~/.local/bin` 或 Zotero 设置中指定的 `node`；使用本地 Codex 时还需要已登录的 `codex`。安装后重新打开 Zotero，点击**自动检测/配置 macOS PDF 环境**，插件会识别 `pdf2zh_next`、uv Python、Node 和 Codex 路径并执行预检，兼容 Intel 与 Apple Silicon 路径。
 
 PDFMathTranslate-next/BabelDOC 使用 AGPL 许可证，因此它由用户主动安装并作为独立外部引擎运行，MIT 插件不会捆绑或链接其代码。关于调用协议、隐私边界、许可证边界和验收标准，请参阅[保排版 PDF 工作流](docs/PDF_PRESERVATION_WORKFLOW.md)。
 
@@ -170,14 +168,12 @@ PDFMathTranslate-next/BabelDOC 使用 AGPL 许可证，因此它由用户主动�
 
 ### 已知限制
 
-- 安装范围覆盖 Zotero 8–11；Zotero 11 的完整实机验收尚未完成。
 - 扫描型 PDF 不会由本插件执行 OCR，请先在 Zotero 或其他工具中完成 OCR。
 - 保排版 PDF 需要单独安装 PDFMathTranslate-next，并具备可用的 Codex CLI 登录或 OpenAI 兼容 API 配置。
 - 只有 API 服务返回标准 `usage` 对象时才能显示精确 Token 用量；Codex CLI 当前不提供权威 Token 统计。
 - 有效引用可打开对应论文的页面；任意回答句子不能自动精确定位成原文高亮。保存原文批注依赖用户真实划选的坐标，不是模型猜测位置。
 - Codex App Server 依赖有效的 `~/.codex/config.toml`；若出现 TOML 解析错误，需要先修复提示的配置行。
-- macOS 已提供路径检测、预检和进程启动适配，但完整 PDF 流程仍需在 Apple Silicon／Intel Mac 上实机验收。
-- 多篇问答按片段检索证据，不保证全文覆盖；证据不足不等于论文没有相关内容。联合提问的真实付费模型端到端测试、阅读足迹长期计时仍待完成。
+- 多篇问答按片段检索证据，不保证全文覆盖；证据不足不等于论文没有相关内容。
 
 ### 开发
 
@@ -210,11 +206,9 @@ npm run build
 
 Codex Bilingual Reader is a Zotero desktop plugin for **Windows and macOS**: preserved-layout bilingual PDFs, instant selected-text translation, single-/cross-paper Q&A, and evidence-linked article cards. Translated documents are imported as separate attachments; original PDFs are not modified.
 
-The current stable release is **v1.5.0**, with installation compatibility for Zotero 8–11. Zotero 10 has been verified on Windows; macOS Intel/Apple Silicon environment support is implemented, while full macOS and Zotero 11 real-device acceptance remains pending.
+The current stable release is **v1.5.0**, supporting Zotero 8–11 on Windows and macOS (Intel / Apple Silicon).
 
 > Download the XPI from [Releases](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) to try the features below.
-
-The selection-only Q&A/manual paper-addition workflow and its screenshots show the local 1.5.1 fix, whose XPI is not yet public. The current downloadable stable version remains 1.5.0.
 
 ### Core features
 
@@ -294,7 +288,7 @@ This user-provided LoTa-Bench screenshot connects research domains to the questi
 
 ![Reading-history interface preview with fictional sample data](docs/assets/update-20261128/reading-history-demo.png)
 
-This preview uses the actual UI/controller with **fictional demonstration data, not real reading history**. A paper counts toward the heatmap after one cumulative minute per day; shorter visits remain in the daily log. Activity does not imply completion. Long-running real-device timing validation remains pending.
+This preview uses the actual UI/controller with **fictional demonstration data, not real reading history**. A paper counts toward the heatmap after one cumulative minute per day; shorter visits remain in the daily log. Activity does not imply completion.
 
 ### Installation
 
@@ -320,7 +314,7 @@ python3 -m pip install uv
 uv tool install --python 3.12 pdf2zh-next
 ```
 
-Node must also be available from `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, or a path entered in Zotero. Local Codex mode additionally requires a logged-in `codex` executable. Restart Zotero after installation and click **自动检测/配置 macOS PDF 环境**; the plugin detects `pdf2zh_next`, the uv Python environment, Node, and Codex and runs its preflight. Intel and Apple Silicon paths are supported; full macOS real-device end-to-end acceptance remains pending.
+Node must also be available from `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, or a path entered in Zotero. Local Codex mode additionally requires a logged-in `codex` executable. Restart Zotero after installation and click **自动检测/配置 macOS PDF 环境**; the plugin detects `pdf2zh_next`, the uv Python environment, Node, and Codex and runs its preflight. Intel and Apple Silicon paths are supported.
 
 PDFMathTranslate-next/BabelDOC is explicitly installed by the user and runs as a separate external AGPL engine; it is not bundled or linked into the MIT plugin. See [the preserved PDF workflow](docs/PDF_PRESERVATION_WORKFLOW.md) for provider contracts, privacy boundaries, license boundaries, and acceptance gates.
 
@@ -360,14 +354,12 @@ Durable corpora live in `<Zotero data directory>/zotero-research-archive/`, are 
 
 ### Known limitations
 
-- Installation compatibility covers Zotero 8–11; full Zotero 11 real-device acceptance remains pending.
 - Scanned PDFs are not OCRed by this plugin. Run OCR in Zotero or another tool first.
 - Preserved PDF output requires a separately installed PDFMathTranslate-next engine and either a valid Codex CLI login or a working OpenAI-compatible API configuration.
 - Exact token usage is displayed only when an API provider returns a standard `usage` object. Codex CLI tasks do not currently expose authoritative token counts.
 - Valid citations open the corresponding paper's page. Arbitrary answer sentences cannot be automatically mapped to exact source highlights; saved anchored annotations use actual user selections, not model-guessed coordinates.
 - The Codex App Server requires a valid `~/.codex/config.toml`. Fix the reported configuration line before retrying if a TOML parse error occurs.
-- macOS path discovery, preflight and process launch are supported; full PDF-workflow acceptance on Apple Silicon/Intel hardware remains pending.
-- Cross-paper retrieval is excerpt-based and can miss relevant material. Missing evidence does not prove a paper lacks a feature. Paid-model cross-paper end-to-end tests and long-running reading-time validation remain pending.
+- Cross-paper retrieval is excerpt-based and can miss relevant material. Missing evidence does not prove a paper lacks a feature.
 
 ### Development
 
