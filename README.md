@@ -87,16 +87,9 @@ Codex Bilingual Reader 是一款支持 **Windows 和 macOS** 的 Zotero 桌面�
 
 **文章卡：按问题查看领域与方法的关联**
 
-<img src="docs/assets/update-20261130/lotabench-article-card.png" width="520" alt="LoTa-Bench文章卡实机结果：研究领域、研究问题、解决方法与证据页码">
+<img src="docs/assets/article-card-preview.png" width="760" alt="文章卡：按研究问题展示领域与方法的关联，下方列出结构化内容和证据页码">
 
-这张用户提供的 LoTa-Bench 实机截图展示了“研究领域 → 如何自动、公平且可复现地评测 LLM 任务规划器 → 对应解决方法”，下方还列出结构化内容与证据页码。不必先全文翻译，也可从原 PDF 索引生成。适合回顾论文、比较研究思路和核对引用；目前展示的是单篇关系，不是跨论文自动知识图。
-
-<details>
-<summary>查看另一篇论文的文章卡示例</summary>
-
-<img src="docs/assets/update-20261124/article-connections.png" width="520" alt="视觉上下文学习论文的文章卡关联结构">
-
-</details>
+按研究问题查看“领域 → 问题 → 方法”的关联，下方保留结构化说明与证据页码。不必先全文翻译，也可从原 PDF 索引生成。适合回顾论文、比较研究思路和核对引用；目前展示的是单篇关系，不是跨论文自动知识图。
 
 **阅读足迹：热力图与每天读过的论文**
 
@@ -273,16 +266,9 @@ The palette opens beside its button and flips above it near the window edge, wit
 
 **Article cards: connect domains, questions and methods**
 
-<img src="docs/assets/update-20261130/lotabench-article-card.png" width="520" alt="Actual LoTa-Bench article card with domain/question/method connections and evidence pages">
+<img src="docs/assets/article-card-preview.png" width="760" alt="Article card showing domain/question/method connections, structured details and evidence pages">
 
-This user-provided LoTa-Bench screenshot connects research domains to the question of automatic, fair and reproducible LLM task-planner evaluation, then to the proposed methods, with structured details and evidence pages below. Cards can use the original PDF index without a prior full-document translation. Use them to revisit papers, organize ideas and verify sources. These are within-paper connections, not an automatically generated cross-paper knowledge graph.
-
-<details>
-<summary>Show an article-card example from another paper</summary>
-
-<img src="docs/assets/update-20261124/article-connections.png" width="520" alt="Article-card connections for a visual in-context learning paper">
-
-</details>
+Explore domain → question → method connections by research question, with structured details and evidence pages below. Cards can use the original PDF index without a prior full-document translation. Use them to revisit papers, organize ideas and verify sources. These are within-paper connections, not an automatically generated cross-paper knowledge graph.
 
 **Reading history: daily activity and papers**
 
