@@ -1,7 +1,10 @@
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const files = ["src/pipeline.js", "src/preserved-pdf-workflow.js", "src/task-metrics.js", "src/official-pricing.js", "src/main.js", "addon/bootstrap.js"];
+const files = ["src/pipeline.js", "src/selection-providers.js", "src/preserved-pdf-workflow.js", "src/task-metrics.js", "src/official-pricing.js", "src/paper-qa.js", "src/article-card.js", "src/main.js", "addon/bootstrap.js"];
+files.push("src/annotation-color-picker.js");
+files.push("src/reading-history.js", "addon/content/reading-history.js");
+files.push("src/shared-settings.js", "addon/content/selection-qa.js", "addon/content/prefsPane-init.js", "addon/content/task-center.js");
 for (const file of files) {
   const source = await readFile(resolve(file), "utf8");
   new Function(source);
@@ -12,6 +15,14 @@ if (!bootstrap.includes("Subprocess.sys.mjs")) {
   throw new Error("addon/bootstrap.js: explicitly import Subprocess into the plugin context");
 }
 const main = await readFile(resolve("src/main.js"), "utf8");
+const packageInfo = JSON.parse(await readFile(resolve("package.json"), "utf8"));
+const manifest = JSON.parse(await readFile(resolve("addon/manifest.json"), "utf8"));
+const lockfile = JSON.parse(await readFile(resolve("package-lock.json"), "utf8"));
+if (manifest.version !== packageInfo.version || lockfile.version !== packageInfo.version
+  || lockfile.packages?.[""]?.version !== packageInfo.version
+  || !main.includes(`const PLUGIN_VERSION = "${packageInfo.version}";`)) {
+  throw new Error("Plugin, package, lockfile, and runtime versions must match");
+}
 if (!main.includes("new progress.ItemProgress")) {
   throw new Error("src/main.js: use Zotero's native progress window API");
 }
@@ -46,6 +57,8 @@ for (const file of [
   "scripts/export-bilingual-artifacts.mjs",
   "scripts/run-preserved-pdf-smoke.mjs",
   "scripts/verify-preserved-pdf.py",
+  "scripts/research-archive.mjs",
+  "scripts/export-article-card-corpus.mjs",
   "docs/PDF_PRESERVATION_WORKFLOW.md",
 ]) {
   await access(resolve(file));

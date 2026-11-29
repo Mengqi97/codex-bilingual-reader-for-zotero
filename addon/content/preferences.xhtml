@@ -2,6 +2,25 @@
       xmlns:html="http://www.w3.org/1999/xhtml">
   <description style="padding:12px 0;font-weight:600;">Codex 中英对照 · 翻译设置</description>
   <groupbox>
+    <label><html:h2>1 · 配置翻译服务</html:h2></label>
+    <description>只配置翻译服务。四模式 HTML 阅读不需要 PDF 引擎；如需保排版 PDF，请单独准备下方的 PDF 环境。</description>
+    <hbox align="center" style="gap:8px; flex-wrap:wrap;">
+      <button id="codex-bilingual-quick-setup" label="自动配置翻译服务" />
+      <description id="codex-bilingual-quick-setup-status">电脑已有 Codex、Ollama 或 PaperLingo 配置时，可自动完成主要设置。</description>
+    </hbox>
+  </groupbox>
+  <groupbox>
+    <label><html:h2>与 PaperLingo 共享</html:h2></label>
+    <description>配置修改后自动加密发布到本机。同步会替换本插件的模型、接口、密钥和排版参数，并复用桌面版已安装的 PDF 引擎。</description>
+    <hbox style="gap:8px;">
+      <button id="paperlingo-sync" label="一键同步 PaperLingo 配置" />
+      <button id="paperlingo-publish" label="发布当前配置" />
+      <button id="paperlingo-share-papers" label="共享选中论文与档案" />
+      <button id="paperlingo-open-library" label="打开共享资料库" />
+    </hbox>
+    <description id="paperlingo-sync-status">支持同一 Windows 或 macOS 用户共享；不会同步 Codex 登录凭据。</description>
+  </groupbox>
+  <groupbox>
     <label><html:h2>阅读布局与计费</html:h2></label>
     <description>默认仅生成并导入保真中英对照 PDF。</description>
     <hbox align="center" style="gap:8px;">
@@ -19,6 +38,17 @@
         <menupopup>
           <menuitem value="bilingual" label="优先打开双语 PDF（默认）" />
           <menuitem value="original" label="打开原始 PDF" />
+        </menupopup>
+      </menulist>
+    </hbox>
+    <hbox align="center" style="gap:8px;">
+      <label value="四模式阅读附件默认布局" flex="1" />
+      <menulist id="codex-bilingual-immersive-display-mode" style="width:360px;">
+        <menupopup>
+          <menuitem value="interlinear" label="段间对照（默认）" />
+          <menuitem value="parallel" label="左右并排" />
+          <menuitem value="translation" label="仅译文" />
+          <menuitem value="source" label="仅原文" />
         </menupopup>
       </menulist>
     </hbox>
@@ -69,18 +99,18 @@
 
   <groupbox id="codex-bilingual-cli-settings">
     <label><html:h2>本地 Codex CLI</html:h2></label>
-    <description>留空时 Windows 默认使用 %APPDATA%\npm\codex.cmd。</description>
+    <description>留空时自动检测：Windows 使用 %APPDATA%\npm\codex.cmd；macOS 检查 Homebrew、/usr/local/bin 和 ~/.local/bin。</description>
     <hbox align="center" style="gap:8px;">
       <label value="Codex 路径" flex="1" />
-      <html:input id="codex-bilingual-cli-path" type="text" style="width:360px;" placeholder="C:\Users\你的用户名\AppData\Roaming\npm\codex.cmd" />
+      <html:input id="codex-bilingual-cli-path" type="text" style="width:360px;" placeholder="Windows: …\codex.cmd；macOS: /opt/homebrew/bin/codex" />
     </hbox>
     <hbox align="center" style="gap:8px;">
       <label value="Node 路径（可选）" flex="1" />
-      <html:input id="codex-bilingual-node-path" type="text" style="width:360px;" placeholder="自动寻找 node.exe；找不到时填写完整路径" />
+      <html:input id="codex-bilingual-node-path" type="text" style="width:360px;" placeholder="自动寻找 node/node.exe；找不到时填写完整路径" />
     </hbox>
     <hbox align="center" style="gap:8px;">
       <label value="Codex Home（可选）" flex="1" />
-      <html:input id="codex-bilingual-home-path" type="text" style="width:360px;" placeholder="默认使用 C:\Users\你的用户名\.codex（含登录态）" />
+      <html:input id="codex-bilingual-home-path" type="text" style="width:360px;" placeholder="默认使用用户目录下的 .codex（含登录态）" />
     </hbox>
     <hbox align="center" style="gap:8px;">
       <label value="模型（可选）" flex="1" />
@@ -89,25 +119,46 @@
   </groupbox>
 
   <groupbox id="codex-bilingual-preserved-pdf-settings">
-    <label><html:h2>保真 PDF 引擎（默认输出）</html:h2></label>
+    <label><html:h2>2 · 准备 PDF 引擎（仅保排版输出）</html:h2></label>
+    <description>配置顺序：1 选择翻译服务并测试连接 → 2 安装 PDF 环境 → 3 自动检测并核对路径 → 4 测试 PDF 环境。只使用阅读页、划词翻译或问答，可以跳过 2–4。</description>
+    <description style="font-size:12px;">仅“生成双语 PDF”需要 PDF 引擎。HTML 双语阅读页、划词翻译和论文问答不需要；文章卡目前仍借用此运行环境读取档案。</description>
     <description>插件调用本机外部安装的 PDFMathTranslate-next 启动器，避免将 AGPL 引擎打包进本插件。翻译后端跟随上方“调用方式”：可使用本机 Codex CLI，或 OpenAI、DeepSeek 等兼容 API。</description>
     <hbox align="center" style="gap:8px; flex-wrap:wrap;">
       <button id="codex-bilingual-install-runtime" label="一键安装/修复 PDF 翻译环境（约 600 MB）" />
-      <description id="codex-bilingual-runtime-install-status">首次安装需下载并解压官方引擎，通常需要几分钟。</description>
+      <description id="codex-bilingual-runtime-install-status">Windows 首次安装会下载官方引擎；macOS 会自动检测已由 uv 安装的官方引擎。</description>
     </hbox>
+    <html:details style="margin:8px 0;font-size:12px;line-height:1.6;">
+      <html:summary style="cursor:pointer;">手动下载后放哪里？查看本机路径与目录结构</html:summary>
+      <html:p><html:strong>如何找到 Zotero 配置目录？</html:strong>打开 Zotero「帮助 → 故障排除信息」，找到「配置文件夹 / Profile Directory」，点击「打开文件夹 / Show Folder」（不同版本名称可能略有不同）。在此目录下使用 codex-bilingual-runtime 文件夹；也可以直接参考下方插件检测到的本机完整路径。</html:p>
+      <html:p>配置目录通常以随机名称加 .default 结尾，里面有 prefs.js 和 extensions；不要把它与含 zotero.sqlite、storage 的“数据目录”混淆，也不要照抄别人的用户名或随机目录名。</html:p>
+      <html:p>优先点击“一键安装/修复”，插件会自动解压并填写路径。以下是 Windows 便携引擎的手动放置说明；不要只复制 pdf2zh.exe。</html:p>
+      <html:pre id="codex-bilingual-runtime-layout" style="white-space:pre-wrap;overflow-wrap:anywhere;" />
+      <html:p>必须保留完整解压目录；.tools 是复数，不是 .tool。不同压缩包可能多套一层目录，最终 pdf2zh.exe 与 runtime、site-packages 必须同级。手动放好后仍需点“一键安装/修复”来部署启动脚本和检查 Node。该按钮也可能联网下载缺失依赖。</html:p>
+      <html:p>自定义位置也可以：在“引擎路径”填入 pdf2zh.exe 的完整路径，保留旁边全部依赖；“启动器路径”是插件的 translate-preserved-pdf-cli.mjs，不是引擎 exe。macOS 不使用 Windows 便携目录，需通过 uv 安装后自动检测。</html:p>
+    </html:details>
+    <label value="3 · 检测与核对本机路径" style="font-weight:600;" />
+    <button id="codex-bilingual-detect-pdf" label="自动检测并填写已有环境（不下载）" />
     <hbox align="center" style="gap:8px;">
       <label value="启动器路径" flex="1" />
-      <html:input id="codex-bilingual-preserved-pdf-launcher" type="text" style="width:360px;" placeholder="…\scripts\translate-preserved-pdf-cli.mjs" />
+      <html:input id="codex-bilingual-preserved-pdf-launcher" type="text" style="width:360px;" placeholder="…/scripts/translate-preserved-pdf-cli.mjs" />
     </hbox>
     <hbox align="center" style="gap:8px;">
       <label value="PDFMathTranslate 引擎路径（可选）" flex="1" />
-      <html:input id="codex-bilingual-preserved-pdf-engine" type="text" style="width:360px;" placeholder="…\pdf2zh-next\Scripts\pdf2zh_next.exe" />
+      <html:input id="codex-bilingual-preserved-pdf-engine" type="text" style="width:360px;" placeholder="Windows: …\pdf2zh.exe；macOS: ~/.local/bin/pdf2zh_next" />
+    </hbox>
+    <hbox align="center" style="gap:8px;">
+      <label value="PDF Python 路径（macOS 可选）" flex="1" />
+      <html:input id="codex-bilingual-preserved-pdf-python" type="text" style="width:360px;" placeholder="自动检测 ~/.local/share/uv/tools/pdf2zh-next/bin/python" />
     </hbox>
     <hbox align="center" style="gap:8px;">
       <spacer flex="1" />
       <button id="codex-bilingual-select-pdf-workspace" label="高级：选择已有工作目录…" />
       <description id="codex-bilingual-pdf-workspace-status" />
     </hbox>
+    <label value="4 · 测试 PDF 环境" style="font-weight:600;" />
+    <button id="codex-bilingual-check-pdf" label="测试 PDF 环境是否配置成功" />
+    <description>只执行本地预检，不修改路径，不发送论文、不调用模型；翻译期间也可测试。自动检测和安装修复仍需等待任务结束。此检查不代表真实 PDF 翻译已通过，翻译服务请另外点击“测试连接”。</description>
+    <html:pre id="codex-bilingual-pdf-check-status" role="status" style="font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;">尚未检测。已安装环境可先点击第 3 步，未安装请先完成第 2 步。</html:pre>
     <hbox align="center" style="gap:8px;">
       <label value="PDF 翻译推理程度" flex="1" />
       <menulist id="codex-bilingual-preserved-pdf-reasoning" style="width:360px;">
@@ -119,6 +170,11 @@
       </menulist>
     </hbox>
     <description id="codex-bilingual-preserved-pdf-model-source">正在读取保真 PDF 的 Provider 和模型…</description>
+    <hbox align="center" style="gap:8px;">
+      <label value="PDF 模型请求并发数" flex="1" />
+      <html:input id="codex-bilingual-pdf-request-concurrency" type="number" min="1" max="8" step="1" style="width:90px;" />
+    </hbox>
+    <description>默认 2，同时处理同一篇 PDF 的多个翻译批次。遇到限流或使用本地模型时，建议设为 1。</description>
     <separator class="thin" />
     <label value="双语 PDF 页面宽度（独立后处理）" />
     <description>默认裁去左右页面各自的内侧空白，不改变翻译内容。该数值也可在右侧栏对已经生成的双语 PDF 单独重新应用，无需重新翻译。</description>
@@ -163,6 +219,8 @@
           <menuitem value="openrouter" label="OpenRouter" />
           <menuitem value="deepseek" label="DeepSeek" />
           <menuitem value="qwen" label="通义千问（兼容模式）" />
+          <menuitem value="gemini" label="Google Gemini（OpenAI 兼容）" />
+          <menuitem value="siliconflow" label="SiliconFlow" />
           <menuitem value="ollama" label="Ollama（本地）" />
           <menuitem value="lmstudio" label="LM Studio（本地）" />
           <menuitem value="custom" label="自定义 OpenAI 兼容服务" />
@@ -196,6 +254,18 @@
       <html:input id="codex-bilingual-api-key" type="password" style="width:360px;" placeholder="仅保存在本机 Zotero 配置" />
     </hbox>
     <hbox align="center" style="gap:8px;">
+      <label value="问答 / 划词翻译 API 推理等级" flex="1" />
+      <menulist id="codex-bilingual-api-reasoning">
+        <menupopup>
+          <menuitem value="" label="服务商默认（不发送推理参数）" />
+          <menuitem value="low" label="low" />
+          <menuitem value="medium" label="medium" />
+          <menuitem value="high" label="high" />
+        </menupopup>
+      </menulist>
+    </hbox>
+    <description>仅适用于接受 reasoning_effort 参数的模型；不支持时请保持默认。此项不修改 PDF 翻译引擎的推理设置。</description>
+    <hbox align="center" style="gap:8px;">
       <spacer flex="1" />
       <button id="codex-bilingual-fetch-models" label="获取可用模型" />
       <description id="codex-bilingual-api-status" />
@@ -204,7 +274,7 @@
 
   <groupbox>
     <label><html:h2>连接测试</html:h2></label>
-    <description>发送一条极短测试请求，验证当前选择的后端、路径或 API 配置是否可用。</description>
+    <description>发送一条极短测试请求，只验证翻译服务，不要求安装 PDF 引擎。</description>
     <hbox align="center" style="gap:8px;">
       <button id="codex-bilingual-test-connection" label="测试连接" />
       <description id="codex-bilingual-test-status" />

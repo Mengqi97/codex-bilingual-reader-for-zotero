@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        xmlns:html="http://www.w3.org/1999/xhtml" title="论文阅读记录" orient="vertical">
+  <script src="chrome://codex-bilingual/content/reading-history.js" />
+  <html:style>@import url("chrome://codex-bilingual/content/dialog.css");</html:style>
+  <html:style>
+    #reading-history { padding:22px; overflow:auto; box-sizing:border-box; flex:1; min-height:0; }
+    #reading-history h1 { margin:0 0 6px; font-size:23px; letter-spacing:-.5px; }
+    #reading-history h2 { font-size:16px; margin:0; }
+    .history-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .history-card { background:var(--cb-surface); border:1px solid var(--cb-border); border-radius:16px; padding:18px; margin-top:14px; }
+    #history-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    #history-stats div { background:var(--cb-soft); border-radius:12px; padding:12px; }
+    #history-stats strong { display:block; font-size:21px; margin-top:5px; }
+    #history-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    #history-grid { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,13px); grid-auto-columns:13px; gap:4px; width:max-content; padding:3px; }
+    #history-grid button { min-height:0; width:13px; height:13px; border:1px solid color-mix(in srgb,currentColor 15%,transparent); border-radius:3px; padding:0; background:color-mix(in srgb,currentColor 9%,transparent); cursor:pointer; }
+    #history-grid button[data-level="1"] { background:#87d69b; }
+    #history-grid button[data-level="2"] { background:#42ae68; }
+    #history-grid button[data-level="3"] { background:#25844b; }
+    #history-grid button[data-level="4"] { background:#125c34; }
+    #history-grid button[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:1px; }
+    #history-grid button:focus-visible { outline:2px solid #3382e0; outline-offset:1px; }
+    #history-grid button:disabled { visibility:hidden; }
+    #history-months { display:grid; grid-auto-columns:17px; grid-auto-flow:column; height:22px; font-size:11px; color:var(--cb-muted); margin-left:3px; }
+    #history-months span { white-space:nowrap; }
+    .history-calendar { display:flex; gap:7px; margin:14px 0; }
+    .history-weekdays { display:grid; grid-template-rows:repeat(7,17px); font-size:10px; color:var(--cb-muted); padding-top:25px; }
+    .history-legend { display:flex; align-items:center; justify-content:flex-end; gap:6px; font-size:11px; color:var(--cb-muted); }
+    .history-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; }
+    #history-papers { padding:0; list-style:none; margin-bottom:0; }
+    #history-papers li { padding:13px 0; border-bottom:1px solid var(--cb-border); }
+    #history-papers li:last-child { border-bottom:0; }
+    #history-papers button { text-align:left; border:0; padding:0; min-height:0; background:transparent; font-weight:600; line-height:1.6; }
+    #history-papers button:hover { text-decoration:underline; }
+    #history-date { padding:7px; border:1px solid var(--cb-border); border-radius:9px; background:var(--cb-surface); color:inherit; }
+    #history-feedback { min-height:18px; margin-top:10px; }
+    #history-path { overflow-wrap:anywhere; }
+    @media(max-width:650px) { #history-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } #reading-history { padding:14px; } }
+  </html:style>
+  <html:main id="reading-history" flex="1">
+    <html:header class="history-header">
+      <html:div><html:h1>阅读足迹</html:h1><html:p class="cb-muted">每天读了什么、花了多久，在这里回看。</html:p></html:div>
+      <html:span id="history-state" class="cb-badge">记录已暂停</html:span>
+    </html:header>
+    <html:div id="history-controls">
+      <html:label><html:input id="history-enabled" type="checkbox" />记录阅读活动</html:label>
+      <html:button id="history-refresh">刷新</html:button>
+    </html:div>
+    <html:p id="history-feedback" class="cb-muted" role="status" aria-live="polite" />
+    <html:div id="history-stats">
+      <html:div><html:span class="cb-muted">最近 365 天 · 阅读论文</html:span><html:strong id="history-unique">0 篇</html:strong></html:div>
+      <html:div><html:span class="cb-muted">活跃阅读</html:span><html:strong id="history-duration">0 分</html:strong></html:div>
+      <html:div><html:span class="cb-muted">有阅读的日子</html:span><html:strong id="history-active">0 天</html:strong></html:div>
+      <html:div><html:span class="cb-muted">连续阅读</html:span><html:strong id="history-streak">0 天</html:strong></html:div>
+    </html:div>
+    <html:section class="history-card">
+      <html:h2>最近 365 天</html:h2><html:p id="history-summary" class="cb-muted" />
+      <html:div class="history-calendar">
+        <html:div class="history-weekdays" aria-hidden="true"><html:span>一</html:span><html:span>二</html:span><html:span>三</html:span><html:span>四</html:span><html:span>五</html:span><html:span>六</html:span><html:span>日</html:span></html:div>
+        <html:div style="overflow-x:auto; padding:0 3px 4px;"><html:div id="history-months" aria-hidden="true" /><html:div id="history-grid" aria-label="阅读热力图，点选日期查看日志" /></html:div>
+      </html:div>
+      <html:div class="history-legend">少 <html:i style="background:#87d69b;" /><html:i style="background:#42ae68;" /><html:i style="background:#25844b;" /><html:i style="background:#125c34;" /> 多</html:div>
+      <html:p class="cb-muted">每天每篇累计满 1 分钟计入热力图；同一论文的原文和双语 PDF 合并统计。未满 1 分钟的记录仍显示在当天日志中。不代表已读完。</html:p>
+    </html:section>
+    <html:section class="history-card">
+      <html:div class="history-header"><html:h2 id="history-day" /><html:div id="history-day-controls"><html:input id="history-date" type="date" aria-label="选择阅读日志日期" /><html:button id="history-today">今天</html:button><html:button id="history-log-export">导出当天日志</html:button></html:div></html:div>
+      <html:p id="history-day-summary" class="cb-muted" /><html:ul id="history-papers" />
+    </html:section>
+    <html:details class="history-card"><html:summary>数据与隐私</html:summary>
+      <html:p class="cb-muted">默认关闭；仅记录前台 Zotero PDF 标签页的活跃阅读。切换应用或连续 2 分钟没有键鼠活动时暂停。此窗口打开时不计时。不上传论文或阅读记录，也不会自动生成模型总结。</html:p>
+      <html:p id="history-path" class="cb-muted" />
+      <html:div id="history-data-controls"><html:button id="history-export">备份 JSON</html:button><html:button id="history-import">导入备份</html:button><html:button id="history-clear">清空记录</html:button></html:div>
+      <html:p class="cb-muted">跨设备请手动备份／导入；重复导入不重复累加，Zotero 文献同步不会自动同步阅读记录。备份及日志包含论文标题。</html:p>
+    </html:details>
+  </html:main>
+</window>

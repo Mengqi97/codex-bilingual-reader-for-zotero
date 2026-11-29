@@ -2,11 +2,12 @@ import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bridge = resolve(root, "scripts", "codex-openai-bridge.mjs");
 const port = 18768;
-const child = spawn(process.execPath, [bridge, "--port", String(port), "--codex", process.env.CODEX_BRIDGE_TEST_CODEX || "codex", "--codex-home", process.env.CODEX_BRIDGE_TEST_HOME || "C:\\Users\\mzcai\\.codex", "--model", process.env.CODEX_PDF_MODEL || "gpt-5.4-mini", "--reasoning", "low", "--timeout-ms", "60000"], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+const child = spawn(process.execPath, [bridge, "--port", String(port), "--codex", process.env.CODEX_BRIDGE_TEST_CODEX || "codex", "--codex-home", process.env.CODEX_BRIDGE_TEST_HOME || process.env.CODEX_HOME || resolve(homedir(), ".codex"), "--model", process.env.CODEX_PDF_MODEL || "gpt-5.4-mini", "--reasoning", "low", "--timeout-ms", "60000"], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
 let stderr = "";
 child.stderr.on("data", (chunk) => { stderr += chunk; });

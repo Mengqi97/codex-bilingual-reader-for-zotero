@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gzip
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from datetime import datetime, timezone
 
 
 def append_jsonl(path_text: str, record: dict) -> None:
@@ -24,6 +26,17 @@ def append_jsonl(path_text: str, record: dict) -> None:
         stream.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def append_gzip_jsonl(path_text: str, record: dict) -> None:
+    if not path_text:
+        return
+    with gzip.open(path_text, "at", encoding="utf-8") as stream:
+        stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def load_cache(path_text: str) -> dict[str, str]:
     cache: dict[str, str] = {}
     if not path_text:
@@ -31,13 +44,28 @@ def load_cache(path_text: str) -> dict[str, str]:
     try:
         for row in Path(path_text).read_text(encoding="utf-8").splitlines():
             entry = json.loads(row)
-            digest = str(entry.get("sourceHash", ""))
+            digest = str(entry.get("sourceHash", "")).removeprefix("sha256:")
             translation = str(entry.get("translation", "")).strip()
             if digest and translation:
                 cache[digest] = translation
     except (OSError, ValueError, json.JSONDecodeError):
         pass
     return cache
+
+
+def load_occurrences(path_text: str) -> dict[str, int]:
+    occurrences: dict[str, int] = {}
+    if not path_text:
+        return occurrences
+    try:
+        for row in Path(path_text).read_text(encoding="utf-8").splitlines():
+            entry = json.loads(row)
+            digest = str(entry.get("sourceHash", "")).removeprefix("sha256:")
+            if digest:
+                occurrences[digest] = max(occurrences.get(digest, 0), int(entry.get("occurrence", 0) or 0))
+    except (OSError, ValueError, json.JSONDecodeError):
+        pass
+    return occurrences
 
 
 def resolve_codex() -> tuple[str, dict[str, str]]:
@@ -91,7 +119,8 @@ def run_codex(prompt: str) -> str:
             return "\n".join(f"[[[CBR_RESULT_{marker}]]]\n测试译文\n[[[CBR_END_{marker}]]]" for marker in markers)
         return "测试译文"
     command, additions = resolve_codex()
-    env = {**os.environ, **additions, "CODEX_HOME": os.environ.get("CODEX_PDF_CODEX_HOME", os.path.expanduser("~/.codex")), "NO_PROXY": "127.0.0.1,localhost"}
+    bypass = ",".join(filter(None, [os.environ.get("NO_PROXY"), os.environ.get("no_proxy"), "127.0.0.1", "localhost"]))
+    env = {**os.environ, **additions, "CODEX_HOME": os.environ.get("CODEX_PDF_CODEX_HOME", os.path.expanduser("~/.codex")), "NO_PROXY": bypass, "no_proxy": bypass}
     args = [command, "exec", "--ephemeral", "--sandbox", "read-only", "--skip-git-repo-check", "-c", f'model_reasoning_effort="{os.environ.get("CODEX_PDF_REASONING", "low")}"']
     if model := os.environ.get("CODEX_PDF_MODEL", "").strip():
         args[1:1] = ["-m", model]
@@ -196,7 +225,12 @@ class Broker:
         self.checkpoint_path = os.environ.get("CODEX_PDF_CHECKPOINT_FILE", "")
         self.progress_path = os.environ.get("CODEX_PDF_PROGRESS_FILE", "")
         self.task_id = os.environ.get("CODEX_PDF_TASK_ID", "")
+        self.archive_id = os.environ.get("CODEX_RESEARCH_ARCHIVE_ID", "")
+        self.document_version_id = os.environ.get("CODEX_RESEARCH_DOCUMENT_VERSION_ID", "")
+        self.units_path = os.environ.get("CODEX_RESEARCH_UNITS_FILE", "")
+        self.links_path = os.environ.get("CODEX_RESEARCH_LINKS_FILE", "")
         self.cache = load_cache(self.checkpoint_path)
+        self.occurrences = load_occurrences(self.checkpoint_path)
         self.codex_calls = 0
         self.active: set[asyncio.Task] = set()
 
@@ -216,9 +250,34 @@ class Broker:
 
     def complete(self, item: dict, translation: str, *, cached: bool, batch_id: str, batch_count: int, batch_chars: int, batch_elapsed_ms: int, call_index: int, fallback: bool = False) -> None:
         digest = item["sourceHash"]
+        unit_id = str(item.get("unitId") or f"TU-{uuid.uuid4()}")
+        self.occurrences[digest] = self.occurrences.get(digest, 0) + 1
+        completed_at = utc_now()
+        unit_record = {
+            "unitId": unit_id,
+            "archiveId": item.get("archiveId") or self.archive_id,
+            "documentVersionId": item.get("documentVersionId") or self.document_version_id,
+            "sourceHash": f"sha256:{digest}",
+            "occurrence": self.occurrences[digest],
+            "source": item["source"],
+            "translation": translation,
+            "status": "completed",
+            "provider": os.environ.get("CODEX_PDF_API_PROVIDER", "codex-cli"),
+            "model": os.environ.get("CODEX_PDF_API_MODEL", "") if os.environ.get("CODEX_PDF_BACKEND", "cli").lower() == "api" else os.environ.get("CODEX_PDF_MODEL", ""),
+            "promptVersion": os.environ.get("CODEX_RESEARCH_TRANSLATION_PROMPT_VERSION", "translation-v1"),
+            "receivedAt": item.get("receivedAtUtc") or completed_at,
+            "completedAt": completed_at,
+            "fromCache": cached,
+        }
         if not cached:
             self.cache[digest] = translation
-            append_jsonl(self.checkpoint_path, {"sourceHash": digest, "translation": translation})
+        append_jsonl(self.checkpoint_path, unit_record)
+        append_gzip_jsonl(self.units_path, unit_record)
+        append_gzip_jsonl(self.links_path, {
+            "unitId": unit_id,
+            "blockIds": [],
+            "mappingQuality": "unknown",
+        })
         append_jsonl(self.progress_path, {
             "kind": "fragment", "taskID": self.task_id, "sourceHash": digest,
             "inputChars": len(item["source"]), "outputChars": len(translation),
@@ -247,9 +306,13 @@ class Broker:
             if not item["source"].strip():
                 raise ValueError("empty source")
             item["id"] = str(item.get("id") or uuid.uuid4().hex)
+            item["unitId"] = str(item.get("unitId") or f"TU-{uuid.uuid4()}")
+            item["archiveId"] = str(item.get("archiveId") or self.archive_id)
+            item["documentVersionId"] = str(item.get("documentVersionId") or self.document_version_id)
             item["marker"] = item["id"].replace("-", "")
             item["sourceHash"] = str(item.get("sourceHash") or hashlib.sha256(item["source"].encode("utf-8")).hexdigest())
             item["receivedAt"] = time.monotonic()
+            item["receivedAtUtc"] = utc_now()
             item["future"] = asyncio.get_running_loop().create_future()
             cached = self.cache.get(item["sourceHash"], "")
             if cached:
@@ -275,12 +338,21 @@ class Broker:
                 slot_reserved = True
                 batch = [await self.queue.get()]
                 chars = len(batch[0]["source"])
-                deadline = time.monotonic() + self.wait_seconds
+                # Queueing behind a busy model already counts as batch gathering.
+                # Drain ready fragments immediately, but do not add another full
+                # gathering delay to fragments that have waited long enough.
+                deadline = batch[0].get("receivedAt", time.monotonic()) + self.wait_seconds
                 while len(batch) < self.max_fragments and chars < self.max_chars:
                     try:
-                        item = await asyncio.wait_for(self.queue.get(), max(0, deadline - time.monotonic()))
-                    except asyncio.TimeoutError:
-                        break
+                        item = self.queue.get_nowait()
+                    except asyncio.QueueEmpty:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            break
+                        try:
+                            item = await asyncio.wait_for(self.queue.get(), remaining)
+                        except asyncio.TimeoutError:
+                            break
                     if chars + len(item["source"]) > self.max_chars:
                         await self.queue.put(item)
                         break
@@ -327,6 +399,7 @@ class Broker:
         except Exception as error:
             batch_error = str(error)
             if is_fatal(batch_error):
+                self.event("batch_failed", batchId=batch_id)
                 write_fatal(batch_error)
                 for item in batch:
                     item["future"].set_result({"ok": False, "error": batch_error})
@@ -336,7 +409,7 @@ class Broker:
             if item["id"] in translated:
                 self.complete(item, translated[item["id"]], cached=False, batch_id=batch_id, batch_count=len(batch), batch_chars=chars, batch_elapsed_ms=elapsed, call_index=call_index)
         if missing:
-            self.event("batch_partial_fallback", batchId=batch_id, batchFragmentCount=len(batch), batchInputChars=chars, completedFragments=len(translated), missingFragments=len(missing), error=batch_error)
+            self.event("batch_partial_fallback", batchId=batch_id, batchFragmentCount=len(batch), batchInputChars=chars, completedFragments=len(translated), missingFragments=len(missing))
             await asyncio.gather(*(self.retry_one(item, batch_id) for item in missing))
         self.event("batch_completed", batchId=batch_id, batchFragmentCount=len(batch), batchInputChars=chars, completedFragments=len(batch), fallbackFragments=len(missing), codexCalls=self.codex_calls, elapsedMs=round((time.monotonic() - started) * 1000))
 

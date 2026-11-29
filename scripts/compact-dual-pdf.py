@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reduce the duplicated inner margins of a side-by-side BabelDOC PDF."""
+"""Reduce BabelDOC's duplicated inner margins without nesting its text layer."""
 from __future__ import annotations
 
 import argparse
@@ -20,34 +20,50 @@ def compact(input_path: Path, output_path: Path, trim_points: float) -> None:
     source = pymupdf.open(input_path)
     destination = pymupdf.open()
     try:
-        for page_number, source_page in enumerate(source):
-            width = source_page.rect.width
-            height = source_page.rect.height
+        destination.insert_pdf(source)
+        for page in destination:
+            width = page.rect.width
+            height = page.rect.height
             half_width = width / 2
             trim = min(max(0.0, trim_points), half_width * 0.2)
-            if width < height * 1.2 or trim <= 0:
-                page = destination.new_page(width=width, height=height)
-                page.show_pdf_page(page.rect, source, page_number)
+            if width < height * 1.2 or trim <= 0 or page.rotation:
+                continue
+
+            # BabelDOC's dual page contains one top-level Form XObject for each
+            # language. Re-embedding the complete page twice with show_pdf_page
+            # adds another Form layer. PDF.js then misplaces selection boxes for
+            # CJK text even though the page still renders correctly. Clip and
+            # transform the original two forms in the page content stream so the
+            # visible glyphs and selectable character coordinates share exactly
+            # the same transform.
+            top_level_forms = sorted(
+                (entry for entry in page.get_xobjects() if entry[2] == 0),
+                key=lambda entry: entry[3][0],
+            )
+            contents = page.get_contents()
+            if len(top_level_forms) != 2 or len(contents) != 1:
+                continue
+            left_form, right_form = top_level_forms
+            left_box = pymupdf.Rect(left_form[3])
+            right_box = pymupdf.Rect(right_form[3])
+            tolerance = 2.0
+            if (
+                abs(left_box.x0) > tolerance
+                or abs(left_box.x1 - half_width) > tolerance
+                or abs(right_box.x0 - half_width) > tolerance
+                or abs(right_box.x1 - width) > tolerance
+            ):
                 continue
 
             compact_half = half_width - trim
-            page = destination.new_page(width=width - 2 * trim, height=height)
-            left_clip = pymupdf.Rect(0, 0, compact_half, height)
-            right_clip = pymupdf.Rect(half_width + trim, 0, width, height)
-            page.show_pdf_page(
-                pymupdf.Rect(0, 0, compact_half, height),
-                source,
-                page_number,
-                clip=left_clip,
-                keep_proportion=False,
-            )
-            page.show_pdf_page(
-                pymupdf.Rect(compact_half, 0, width - 2 * trim, height),
-                source,
-                page_number,
-                clip=right_clip,
-                keep_proportion=False,
-            )
+            translation = -2 * trim
+            stream = (
+                f"q 0 0 {compact_half:g} {height:g} re W n /{left_form[1]} Do Q\n"
+                f"q {compact_half:g} 0 {compact_half:g} {height:g} re W n "
+                f"1 0 0 1 {translation:g} 0 cm /{right_form[1]} Do Q\n"
+            ).encode("ascii")
+            destination.update_stream(contents[0], stream)
+            page.set_mediabox(pymupdf.Rect(0, 0, width - 2 * trim, height))
 
         destination.set_metadata(source.metadata)
         if table_of_contents := source.get_toc():

@@ -13,6 +13,10 @@ function startup(data, reason) {
     [["content", "codex-bilingual", `${rootURI}content/`]],
   );
   const context = { rootURI, Subprocess, FilePicker };
+  Services.scriptloader.loadSubScript(`${rootURI}content/scripts/annotation-color-picker.js`, context);
+  Services.scriptloader.loadSubScript(`${rootURI}content/scripts/selection-providers.js`, context);
+  Services.scriptloader.loadSubScript(`${rootURI}content/scripts/shared-settings.js`, context);
+  Services.scriptloader.loadSubScript(`${rootURI}content/scripts/reading-history.js`, context);
   Services.scriptloader.loadSubScript(
     `${rootURI}content/scripts/pipeline.js`,
     context,
@@ -27,6 +31,14 @@ function startup(data, reason) {
   );
   Services.scriptloader.loadSubScript(
     `${rootURI}content/scripts/official-pricing.js`,
+    context,
+  );
+  Services.scriptloader.loadSubScript(
+    `${rootURI}content/scripts/paper-qa.js`,
+    context,
+  );
+  Services.scriptloader.loadSubScript(
+    `${rootURI}content/scripts/article-card.js`,
     context,
   );
   Services.scriptloader.loadSubScript(

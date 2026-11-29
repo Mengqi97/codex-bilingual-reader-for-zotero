@@ -20,12 +20,28 @@ await cp(resolve(root, "addon", "content", "preferences.xhtml"), resolve(staging
 await cp(resolve(root, "addon", "content", "prefsPane-init.js"), resolve(staging, "content", "prefsPane-init.js"));
 await cp(resolve(root, "addon", "content", "task-center.xhtml"), resolve(staging, "content", "task-center.xhtml"));
 await cp(resolve(root, "addon", "content", "task-center.js"), resolve(staging, "content", "task-center.js"));
+for (const name of ["selection-qa.xhtml", "selection-qa.js", "dialog.css"]) {
+  await cp(resolve(root, "addon", "content", name), resolve(staging, "content", name));
+}
+await cp(resolve(root, "addon", "content", "reading-history.xhtml"), resolve(staging, "content", "reading-history.xhtml"));
+await cp(resolve(root, "addon", "content", "reading-history.js"), resolve(staging, "content", "reading-history.js"));
+await cp(resolve(root, "src", "reading-history.js"), resolve(staging, "content", "scripts", "reading-history.js"));
 await cp(resolve(root, "src", "pipeline.js"), resolve(staging, "content", "scripts", "pipeline.js"));
+await cp(resolve(root, "src", "selection-providers.js"), resolve(staging, "content", "scripts", "selection-providers.js"));
+await cp(resolve(root, "src", "annotation-color-picker.js"), resolve(staging, "content", "scripts", "annotation-color-picker.js"));
 await cp(resolve(root, "src", "preserved-pdf-workflow.js"), resolve(staging, "content", "scripts", "preserved-pdf-workflow.js"));
 await cp(resolve(root, "src", "task-metrics.js"), resolve(staging, "content", "scripts", "task-metrics.js"));
 await cp(resolve(root, "src", "official-pricing.js"), resolve(staging, "content", "scripts", "official-pricing.js"));
+await cp(resolve(root, "src", "paper-qa.js"), resolve(staging, "content", "scripts", "paper-qa.js"));
+await cp(resolve(root, "src", "article-card.js"), resolve(staging, "content", "scripts", "article-card.js"));
 await cp(resolve(root, "src", "main.js"), resolve(staging, "content", "scripts", "main.js"));
+await cp(resolve(root, "src", "shared-settings.js"), resolve(staging, "content", "scripts", "shared-settings.js"));
 const runtimeFiles = [
+  "shared-library.mjs",
+  "extract-source-text.py",
+  "extract-reading-media.py",
+  "shared-settings.ps1",
+  "shared-settings-macos.py",
   "translate-preserved-pdf-cli.mjs",
   "prepare-pdf2zh-runtime.mjs",
   "codex-cli-translator.py",
@@ -36,6 +52,8 @@ const runtimeFiles = [
   "flatten-pdf-for-viewer.py",
   "verify-preserved-pdf.py",
   "install-preserved-pdf-runtime.ps1",
+  "research-archive.mjs",
+  "export-article-card-corpus.mjs",
 ];
 for (const name of runtimeFiles) {
   await cp(resolve(root, "scripts", name), resolve(staging, "content", "runtime", name));

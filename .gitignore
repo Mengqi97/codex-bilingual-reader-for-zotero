@@ -48,6 +48,13 @@ config.local.*
 *.local.toml
 .codex/
 .agents/
+.playwright-cli/
+*.dpapi
+*.local.json
+
+# Separate desktop application and nested checkout
+/desktop/
+/codex-bilingual-reader-for-zotero/
 
 # Python, Node, and test caches
 __pycache__/

@@ -68,6 +68,10 @@
       currentBatchElapsedMs: 0,
       activeBatchStatus: "",
       resumedSegments: 0,
+      resumeCount: 0,
+      lastResumedAt: "",
+      sourceFingerprint: "",
+      resumeFingerprint: "",
       tokenUsage: { inputTokens: 0, outputTokens: 0, source: "none" },
       pricing: {
         unit: pricing?.unit === "thousand" ? "thousand" : "million",

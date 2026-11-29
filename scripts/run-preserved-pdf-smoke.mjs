@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const port = 18766;
@@ -13,7 +14,7 @@ const node = process.execPath;
 const bridge = resolve(root, "scripts", "codex-openai-bridge.mjs");
 const engine = resolve(root, ".tools", "pdf2zh-next-staging-2.9.0-babeldoc-0.6.4", "pdf2zh", "pdf2zh.exe");
 const codex = process.env.CODEX_BRIDGE_TEST_CODEX || "codex";
-const codexHome = process.env.CODEX_BRIDGE_TEST_HOME || "C:\\Users\\mzcai\\.codex";
+const codexHome = process.env.CODEX_BRIDGE_TEST_HOME || process.env.CODEX_HOME || resolve(homedir(), ".codex");
 
 function run(command, args, env) {
   return new Promise((resolvePromise, reject) => {

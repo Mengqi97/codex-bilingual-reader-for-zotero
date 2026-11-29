@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        xmlns:html="http://www.w3.org/1999/xhtml" title="问这段 · Codex 中英对照" orient="vertical">
+  <script src="chrome://codex-bilingual/content/scripts/annotation-color-picker.js" />
+  <script src="chrome://codex-bilingual/content/selection-qa.js" />
+  <html:style>@import url("chrome://codex-bilingual/content/dialog.css");</html:style>
+  <html:main class="cb-dialog">
+    <html:header class="cb-header">
+      <html:div><html:h1>问这段</html:h1><html:p id="selection-context" class="cb-muted" /></html:div>
+      <html:span class="cb-badge">基于论文原文</html:span>
+    </html:header>
+    <html:details class="cb-quote" open="open">
+      <html:summary>引用的原文</html:summary>
+      <html:blockquote id="selection-text" />
+    </html:details>
+    <html:div class="cb-composer">
+      <html:label for="selection-reasoning">推理等级（需模型支持）</html:label>
+      <html:select id="selection-reasoning">
+        <html:option value="none">关闭</html:option>
+        <html:option value="low">低</html:option>
+        <html:option value="medium">中</html:option>
+        <html:option value="high">高</html:option>
+      </html:select>
+      <html:label for="selection-question">你想了解什么？</html:label>
+      <html:textarea id="selection-question" rows="2" maxlength="2000">请结合论文解释这段内容。</html:textarea>
+      <html:div class="cb-composer-footer">
+        <html:p class="cb-muted">发送选区及相关证据给当前模型。Enter 提问，Shift+Enter 换行</html:p>
+        <html:button id="selection-ask" class="cb-primary" type="button">提问 ↑</html:button>
+      </html:div>
+    </html:div>
+    <html:p id="selection-status" class="cb-status" role="status" aria-live="polite" />
+    <html:section id="selection-result" class="cb-result" hidden="hidden">
+      <html:label for="selection-comment">回答与批注预览</html:label>
+      <html:textarea id="selection-comment" rows="7" />
+      <html:div id="selection-annotation-style" class="cb-composer-footer">
+        <html:label>标注方式
+          <html:select id="selection-annotation-type">
+            <html:option value="highlight">高亮</html:option>
+            <html:option value="underline">下划线</html:option>
+          </html:select>
+        </html:label>
+        <html:button id="selection-note" type="button">保存为子笔记</html:button>
+      </html:div>
+      <html:div class="cb-composer-footer">
+        <html:p class="cb-muted">可编辑后保存，不覆盖已有批注。</html:p>
+        <html:button id="selection-save" type="button">确认保存原文标注</html:button>
+      </html:div>
+    </html:section>
+  </html:main>
+</window>

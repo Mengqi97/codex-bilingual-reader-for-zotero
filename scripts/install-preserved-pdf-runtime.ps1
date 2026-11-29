@@ -28,9 +28,49 @@ function Assert-ChildPath([string]$Path) {
   }
 }
 
-function Test-Hash([string]$Path, [string]$Expected) {
-  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
-  return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() -eq $Expected
+function Get-Sha256([string]$FilePath) {
+  $stream = [IO.File]::Open($FilePath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+  try {
+    $sha256 = [Security.Cryptography.SHA256]::Create()
+    try {
+      return ([BitConverter]::ToString($sha256.ComputeHash($stream))).Replace("-", "").ToLowerInvariant()
+    } finally {
+      $sha256.Dispose()
+    }
+  } finally {
+    $stream.Dispose()
+  }
+}
+
+function Test-Hash([string]$FilePath, [string]$Expected) {
+  if (-not (Test-Path -LiteralPath $FilePath -PathType Leaf)) { return $false }
+  try {
+    return (Get-Sha256 $FilePath) -eq $Expected
+  } catch {
+    return $false
+  }
+}
+
+function Test-EngineBundle([string]$BundleRoot) {
+  $required = @(
+    [IO.Path]::Combine($BundleRoot, "pdf2zh.exe"),
+    [IO.Path]::Combine($BundleRoot, "runtime", "pythonw.exe"),
+    [IO.Path]::Combine($BundleRoot, "site-packages", "pdf2zh_next", "main.py"),
+    [IO.Path]::Combine($BundleRoot, "site-packages", "pymupdf", "__init__.py")
+  )
+  return @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }).Count -eq 0
+}
+
+function Find-ExtractedEngineRoot([string]$SearchRoot) {
+  $candidates = @(Get-ChildItem -LiteralPath $SearchRoot -Filter "pdf2zh.exe" -File -Recurse | ForEach-Object {
+    $_.Directory.FullName
+  } | Where-Object {
+    Test-EngineBundle $_
+  } | Sort-Object { $_.Length })
+  if (-not $candidates.Count) {
+    throw "The archive does not contain a complete PDFMathTranslate portable bundle (pdf2zh.exe, runtime/pythonw.exe, pdf2zh_next, and pymupdf are required)."
+  }
+  return [string]$candidates[0]
 }
 
 function Download-Verified([string]$Url, [string]$Destination, [string]$Expected) {
@@ -38,6 +78,10 @@ function Download-Verified([string]$Url, [string]$Destination, [string]$Expected
   $curl = [IO.Path]::Combine($env:SystemRoot, "System32", "curl.exe")
   if (-not (Test-Path -LiteralPath $curl -PathType Leaf)) { throw "Windows curl.exe was not found." }
   & $curl --fail --location --retry 3 --continue-at - --output $Destination $Url
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Hash $Destination $Expected)) {
+    if (Test-Path -LiteralPath $Destination) { Remove-Item -LiteralPath $Destination -Force }
+    & $curl --fail --location --retry 3 --output $Destination $Url
+  }
   if ($LASTEXITCODE -ne 0) { throw "Download failed with curl exit code ${LASTEXITCODE}: $Url" }
   if (-not (Test-Hash $Destination $Expected)) {
     throw "SHA-256 verification failed for $Destination"
@@ -48,7 +92,7 @@ New-Item -ItemType Directory -Force -Path $runtime, $downloads, $tools | Out-Nul
 Assert-ChildPath $engineParent
 Assert-ChildPath $staging
 
-if (-not (Test-Path -LiteralPath $engineExe -PathType Leaf)) {
+if (-not (Test-EngineBundle $engineRoot)) {
   $archive = if ($EngineArchivePath) {
     [IO.Path]::GetFullPath($EngineArchivePath)
   } else {
@@ -66,10 +110,7 @@ if (-not (Test-Path -LiteralPath $engineExe -PathType Leaf)) {
   if (-not (Test-Path -LiteralPath $tar -PathType Leaf)) { throw "Windows tar.exe was not found." }
   & $tar -xf $archive -C $staging
   if ($LASTEXITCODE -ne 0) { throw "Archive extraction failed with tar exit code $LASTEXITCODE." }
-  $extracted = [IO.Path]::Combine($staging, "pdf2zh")
-  if (-not (Test-Path -LiteralPath ([IO.Path]::Combine($extracted, "pdf2zh.exe")))) {
-    throw "The official archive did not contain pdf2zh/pdf2zh.exe."
-  }
+  $extracted = Find-ExtractedEngineRoot $staging
   if (Test-Path -LiteralPath $engineRoot) { Remove-Item -LiteralPath $engineRoot -Recurse -Force }
   New-Item -ItemType Directory -Force -Path $engineParent | Out-Null
   Move-Item -LiteralPath $extracted -Destination $engineRoot
@@ -88,7 +129,7 @@ if ($nodeCommand) {
 
 $launcher = [IO.Path]::Combine($runtime, "scripts", "translate-preserved-pdf-cli.mjs")
 if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "Runtime launcher is missing: $launcher" }
-if (-not (Test-Path -LiteralPath $engineExe -PathType Leaf)) { throw "PDF engine is missing after installation: $engineExe" }
+if (-not (Test-EngineBundle $engineRoot)) { throw "PDF engine is incomplete after installation: $engineRoot" }
 
 $result = [ordered]@{
   runtimeRoot = $runtime

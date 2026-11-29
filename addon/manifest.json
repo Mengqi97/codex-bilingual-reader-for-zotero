@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Codex Bilingual Reader",
-  "version": "1.4.5",
-  "description": "Create an English-Chinese parallel reading view from Zotero full text using the local Codex CLI.",
+  "version": "1.5.1",
+  "description": "Create bilingual PDFs, page-cited answers, and evidence-linked article knowledge graphs in Zotero.",
   "author": "Codex Bilingual Reader contributors",
   "homepage_url": "https://github.com/Mengqi97/codex-bilingual-reader-for-zotero",
   "icons": {
@@ -14,7 +14,7 @@
       "id": "codex-bilingual-reader@geyi.net",
       "update_url": "https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest/download/update.json",
       "strict_min_version": "6.999",
-      "strict_max_version": "9.*"
+      "strict_max_version": "11.*"
     }
   }
 }

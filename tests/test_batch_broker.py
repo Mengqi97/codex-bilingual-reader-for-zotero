@@ -1,4 +1,5 @@
 import asyncio
+import gzip
 import importlib.util
 import json
 import os
@@ -9,6 +10,7 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "codex-batch-broker.py"
@@ -18,6 +20,59 @@ SPEC.loader.exec_module(broker_module)
 
 
 class BatchBrokerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_old_queued_fragments_dispatch_without_another_gathering_delay(self):
+        with patch.dict(os.environ, {"CODEX_PDF_BATCH_WAIT_MS": "3000"}):
+            broker = broker_module.Broker()
+        started = asyncio.Event()
+        batches = []
+
+        async def fake_translate(batch, chars, *, slot_reserved=False):
+            batches.append((len(batch), chars))
+            if slot_reserved:
+                broker.codex_slots.release()
+            started.set()
+
+        broker.translate = fake_translate
+        for _ in range(3):
+            await broker.queue.put({"source": "test", "receivedAt": time.monotonic() - 10})
+        dispatcher = asyncio.create_task(broker.dispatcher())
+        try:
+            await asyncio.wait_for(started.wait(), 1)
+            self.assertEqual(batches, [(3, 12)])
+        finally:
+            dispatcher.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await dispatcher
+
+    async def test_parallel_requests_respect_configured_slots(self):
+        with patch.dict(os.environ, {"CODEX_PDF_BATCH_CONCURRENCY": "2"}):
+            broker = broker_module.Broker()
+        active = 0
+        peak = 0
+        two_started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def fake_request(_function, prompt):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            if active == 2:
+                two_started.set()
+            await release.wait()
+            active -= 1
+            return prompt, None
+
+        with patch.object(asyncio, "to_thread", fake_request):
+            jobs = [asyncio.create_task(broker.call_codex(str(i))) for i in range(4)]
+            try:
+                await asyncio.wait_for(two_started.wait(), 2)
+                self.assertEqual(broker.codex_calls, 2)
+            finally:
+                release.set()
+                await asyncio.gather(*jobs)
+        self.assertEqual(peak, 2)
+        self.assertEqual(broker.codex_calls, 4)
+
     def test_openai_and_deepseek_compatible_api_requests(self):
         requests = []
 
@@ -137,12 +192,24 @@ class BatchBrokerTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory(dir=test_root) as temporary:
             checkpoint = Path(temporary) / "checkpoint.jsonl"
             progress = Path(temporary) / "progress.jsonl"
+            units_path = Path(temporary) / "units.jsonl.gz"
+            links_path = Path(temporary) / "links.jsonl.gz"
+            with gzip.open(units_path, "wt", encoding="utf-8") as stream:
+                stream.write("\n")
+            with gzip.open(links_path, "wt", encoding="utf-8") as stream:
+                stream.write("\n")
             previous = {name: os.environ.get(name) for name in (
                 "CODEX_PDF_CHECKPOINT_FILE", "CODEX_PDF_PROGRESS_FILE", "CODEX_PDF_TASK_ID",
+                "CODEX_RESEARCH_UNITS_FILE", "CODEX_RESEARCH_LINKS_FILE",
+                "CODEX_RESEARCH_ARCHIVE_ID", "CODEX_RESEARCH_DOCUMENT_VERSION_ID",
             )}
             os.environ["CODEX_PDF_CHECKPOINT_FILE"] = str(checkpoint)
             os.environ["CODEX_PDF_PROGRESS_FILE"] = str(progress)
             os.environ["CODEX_PDF_TASK_ID"] = "test-task"
+            os.environ["CODEX_RESEARCH_UNITS_FILE"] = str(units_path)
+            os.environ["CODEX_RESEARCH_LINKS_FILE"] = str(links_path)
+            os.environ["CODEX_RESEARCH_ARCHIVE_ID"] = "RA-test"
+            os.environ["CODEX_RESEARCH_DOCUMENT_VERSION_ID"] = "item:hash"
             calls = []
 
             def fake_codex(prompt):
@@ -169,6 +236,20 @@ class BatchBrokerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(batch[1]["future"].result()["translation"], "单段重试结果")
                 self.assertTrue(batch[1]["future"].result()["fallback"])
                 self.assertEqual(len(checkpoint.read_text(encoding="utf-8").splitlines()), 2)
+                units = [json.loads(row) for row in checkpoint.read_text(encoding="utf-8").splitlines()]
+                self.assertEqual(units[0]["source"], "First")
+                self.assertTrue(units[0]["unitId"].startswith("TU-"))
+                self.assertEqual(units[0]["sourceHash"], "sha256:hash-a")
+                self.assertEqual(units[0]["occurrence"], 1)
+                self.assertFalse(units[0]["fromCache"])
+                with gzip.open(units_path, "rt", encoding="utf-8") as stream:
+                    archived_units = [json.loads(row) for row in stream if row.strip()]
+                with gzip.open(links_path, "rt", encoding="utf-8") as stream:
+                    archived_links = [json.loads(row) for row in stream if row.strip()]
+                self.assertEqual([entry["source"] for entry in archived_units], ["First", "Second"])
+                self.assertEqual(len({entry["unitId"] for entry in archived_units}), 2)
+                self.assertTrue(all(entry["archiveId"] == "RA-test" for entry in archived_units))
+                self.assertTrue(all(entry["mappingQuality"] == "unknown" for entry in archived_links))
                 records = [json.loads(row) for row in progress.read_text(encoding="utf-8").splitlines()]
                 self.assertEqual(sum(record.get("kind") == "fragment" for record in records), 2)
                 self.assertTrue(any(record.get("stage") == "batch_partial_fallback" for record in records))

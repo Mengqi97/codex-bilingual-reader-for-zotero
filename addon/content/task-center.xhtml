@@ -3,6 +3,7 @@
         xmlns:html="http://www.w3.org/1999/xhtml"
         title="Codex 翻译任务" orient="vertical">
   <script src="chrome://codex-bilingual/content/task-center.js" />
+  <html:style>@import url("chrome://codex-bilingual/content/dialog.css");</html:style>
   <vbox flex="1" style="padding:14px; min-width:900px; height:100vh; box-sizing:border-box; overflow:hidden;">
     <description style="font-size:16px;font-weight:600;margin-bottom:8px;">Codex 翻译任务</description>
     <description id="task-center-summary" style="margin-bottom:10px;color:var(--fill-secondary,#666);">正在加载任务记录…</description>
@@ -20,11 +21,17 @@
         <html:tbody id="task-center-body" />
       </html:table>
     </html:div>
+    <html:section id="task-center-log" hidden="hidden" style="margin-top:8px;flex:0 0 auto;">
+      <html:pre id="task-center-log-text" style="max-height:135px;overflow:auto;white-space:pre-wrap;margin:4px 0;" />
+      <html:button id="task-center-log-copy" type="button">复制日志</html:button>
+    </html:section>
     <hbox id="task-center-actions" style="margin-top:12px;gap:8px;flex:0 0 auto;">
       <button id="task-center-refresh" label="刷新任务记录" />
+      <button id="task-center-resume" label="继续选中任务" disabled="disabled" />
       <button id="task-center-cancel" label="取消选中任务" disabled="disabled" />
       <button id="task-center-mark-stopped" label="标记选中已停止" disabled="disabled" />
       <button id="task-center-copy" label="复制选中任务 ID" disabled="disabled" />
+      <button id="task-center-toggle-log" label="翻译日志" disabled="disabled" />
       <spacer flex="1" />
       <button id="task-center-open-result" label="查看翻译结果" disabled="disabled" />
       <button id="task-center-close" label="关闭" />

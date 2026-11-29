@@ -30,7 +30,14 @@ def request_broker(source: str, digest: str) -> dict:
     port = int(os.environ.get("CODEX_PDF_BROKER_PORT", "0"))
     if not port:
         raise RuntimeError("Codex batch broker is not available")
-    payload = json.dumps({"id": uuid.uuid4().hex, "source": source, "sourceHash": digest}, ensure_ascii=False).encode("utf-8") + b"\n"
+    payload = json.dumps({
+        "id": uuid.uuid4().hex,
+        "unitId": f"TU-{uuid.uuid4()}",
+        "archiveId": os.environ.get("CODEX_RESEARCH_ARCHIVE_ID", ""),
+        "documentVersionId": os.environ.get("CODEX_RESEARCH_DOCUMENT_VERSION_ID", ""),
+        "source": source,
+        "sourceHash": digest,
+    }, ensure_ascii=False).encode("utf-8") + b"\n"
     timeout = int(os.environ.get("CODEX_PDF_CLI_TIMEOUT_SECONDS", "360")) + 60
     with socket.create_connection(("127.0.0.1", port), timeout=15) as connection:
         connection.settimeout(timeout)

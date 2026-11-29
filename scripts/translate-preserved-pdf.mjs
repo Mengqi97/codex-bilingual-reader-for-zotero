@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, parse, resolve } from "node:path";
+import { homedir } from "node:os";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = process.argv[2];
@@ -17,7 +18,7 @@ const bridge = resolve(root, "scripts", "codex-openai-bridge.mjs");
 const engine = resolve(root, ".tools", "pdf2zh-next-staging-2.9.0-babeldoc-0.6.4", "pdf2zh", "pdf2zh.exe");
 const port = Number(process.env.CODEX_PDF_BRIDGE_PORT || 18767);
 const codex = process.env.CODEX_PDF_CODEX || process.env.CODEX_BRIDGE_TEST_CODEX || "codex";
-const codexHome = process.env.CODEX_PDF_CODEX_HOME || process.env.CODEX_BRIDGE_TEST_HOME || "C:\\Users\\mzcai\\.codex";
+const codexHome = process.env.CODEX_PDF_CODEX_HOME || process.env.CODEX_BRIDGE_TEST_HOME || process.env.CODEX_HOME || resolve(homedir(), ".codex");
 const model = process.env.CODEX_PDF_MODEL || "gpt-5.4-mini";
 const reasoning = process.env.CODEX_PDF_REASONING || "low";
 const bridgeTimeoutMs = Number(process.env.CODEX_PDF_BRIDGE_TIMEOUT_MS || 60000);
