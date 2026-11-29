@@ -24,6 +24,8 @@ Codex Bilingual Reader 是一款支持 **Windows 和 macOS** 的 Zotero 桌面�
 
 > 请从 [Release](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) 下载 XPI 安装包体验以下功能。
 
+安装、配置与使用教程见 [Wiki 使用手册](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/wiki)。
+
 ### 核心功能
 
 - **全文双语翻译**：生成可选择文字的保排版中英对照 PDF，尽量保留图表、公式和版式；支持批量队列、进度、取消和断点续传。
@@ -202,6 +204,8 @@ Codex Bilingual Reader is a Zotero desktop plugin for **Windows and macOS**: pre
 The current stable release is **v1.5.0**, supporting Zotero 8–11 on Windows and macOS (Intel / Apple Silicon).
 
 > Download the XPI from [Releases](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/releases/latest) to try the features below.
+
+See the [Wiki user guide](https://github.com/Mengqi97/codex-bilingual-reader-for-zotero/wiki) for installation, configuration and usage.
 
 ### Core features
 
