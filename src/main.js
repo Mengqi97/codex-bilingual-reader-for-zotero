@@ -9,7 +9,7 @@
   const CONTEXT_MENU_ID = "codex-bilingual-reader-itemmenu-translate-fulltext";
   const PANE_ID = "codex-bilingual-reader-actions";
   const PLUGIN_ID = "codex-bilingual-reader@geyi.net";
-  const PLUGIN_VERSION = "1.5.1";
+  const PLUGIN_VERSION = "1.5.2";
   const PREF_PREFIX = "extensions.zotero.codex-bilingual-reader.";
   const CACHE_FILE = "codex-bilingual-reader.json";
   const TASKS_FILE = "codex-bilingual-reader-tasks.json";
@@ -3311,8 +3311,13 @@
       const state = selectionTranslations.get(selectedAttachmentID);
       if (!state) return;
       state.annotationBusy = true; annotate.disabled = true;
-      try { await saveSelectionTranslationAnnotation(selectedAttachmentID, state, type.value, color.value); setPref("translationAnnotationColor", color.value); state.status = "译文批注已保存，可在 Zotero 批注列表查看。"; }
-      catch (error) { state.status = error.message || String(error); }
+      try {
+        await saveSelectionTranslationAnnotation(selectedAttachmentID, state, type.value, color.value);
+        state.status = "译文批注已保存，可在 Zotero 批注列表查看。";
+      } catch (error) {
+        state.status = "保存译文批注失败：" + (error.message || String(error));
+        Zotero.logError(error);
+      }
       finally { state.annotationBusy = false; updateSelectionPanels(); }
     });
     const annotationHint = doc.createElement("p"); annotationHint.className = "cbr-chat-muted";
@@ -3372,7 +3377,7 @@
     state.savedTranslationAnnotations ||= {};
     if (state.savedTranslationAnnotations[signature]) return state.savedTranslationAnnotations[signature];
     const key = Zotero.DataObjectUtilities.generateKey();
-    await Zotero.Annotations.saveFromJSON(attachment, { ...anchor, key, type, color, comment: state.translation.trim() });
+    await saveAnchoredAnnotation(attachment, { ...anchor, key, type, color, comment: state.translation.trim() });
     state.savedTranslationAnnotations[signature] = key;
     return key;
   }
@@ -3381,11 +3386,27 @@
     const { text, position, pageLabel, sortIndex } = annotation || {};
     if (typeof text !== "string" || !text.trim() || !Number.isInteger(position?.pageIndex) || position.pageIndex < 0
         || !Array.isArray(position.rects) || !position.rects.length || position.nextPageRects?.length
-        || position.rects.some((rect) => !Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite))
         || typeof sortIndex !== "string" || !sortIndex) return null;
-    const anchor = { pageIndex: position.pageIndex, rects: position.rects.map((rect) => [...rect]) };
+    // Reader arrays can belong to another compartment. Never pass callbacks to them.
+    const rects = [];
+    for (let i = 0; i < position.rects.length; i++) {
+      const rect = position.rects[i];
+      if (!Array.isArray(rect) || rect.length !== 4) return null;
+      const copy = [rect[0], rect[1], rect[2], rect[3]];
+      if (!copy.every(Number.isFinite)) return null;
+      rects.push(copy);
+    }
+    const anchor = { pageIndex: position.pageIndex, rects };
     if (JSON.stringify(anchor).length > 65000) return null;
     return { text: text.trim(), position: anchor, pageLabel: String(pageLabel || position.pageIndex + 1), sortIndex };
+  }
+
+  async function saveAnchoredAnnotation(attachment, data) {
+    // Rebuild only the validated plain data in the host realm. Keep the native
+    // attachment in Zotero and do not return a privileged Item to the reader.
+    const hostJSON = Zotero.getMainWindow?.()?.JSON || JSON;
+    const payload = hostJSON.parse(JSON.stringify(data));
+    await Zotero.Annotations.saveFromJSON(attachment, payload);
   }
 
   function showSelectionQuestion({ reader, doc, params, append }) {
@@ -3420,7 +3441,7 @@
             if (!target || target.deleted || !Zotero.Libraries.get(target.libraryID)?.editable) {
               throw new Error("当前 PDF 所在文库不可编辑，无法保存批注。");
             }
-            return Zotero.Annotations.saveFromJSON(target, {
+            return saveAnchoredAnnotation(target, {
               ...selection,
               key: Zotero.DataObjectUtilities.generateKey(),
               type,
@@ -3466,7 +3487,7 @@
       const anchor = selectionForPaperQA(entry.annotation);
       if (!anchor) throw new Error("选区坐标不完整，请重新划选后提问。");
       const key = Zotero.DataObjectUtilities.generateKey();
-      await Zotero.Annotations.saveFromJSON(attachment, {
+      await saveAnchoredAnnotation(attachment, {
         ...anchor, key, type, color, comment: String(comment).trim(),
       });
       result.savedAnnotationKeys[index] = key;

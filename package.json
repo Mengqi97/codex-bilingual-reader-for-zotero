@@ -1,6 +1,6 @@
 {
   "name": "codex-bilingual-reader-for-zotero",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Create bilingual PDFs, page-cited answers, and evidence-linked article knowledge graphs in Zotero.",
   "license": "MIT",

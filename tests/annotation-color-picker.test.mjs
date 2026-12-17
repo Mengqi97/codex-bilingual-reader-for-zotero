@@ -82,17 +82,43 @@ test("custom HEX is validated and Escape/outside click dismiss the palette", () 
 test("Q&A annotations preserve custom color and reject invalid color before writing", async () => {
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
   const writes = [];
-  const save = runInNewContext(main.slice(main.indexOf("  async function saveQuestionAnnotations("), main.indexOf("  function renderPaperQAPane(")) + "\nsaveQuestionAnnotations", {
+  const save = runInNewContext(main.slice(main.indexOf("  async function saveSelectionTranslationAnnotation("), main.indexOf("  function renderPaperQAPane(")) + "\nsaveQuestionAnnotations", {
     Zotero: { Items: { get: () => ({ id: 1, libraryID: 1, attachmentContentType: "application/pdf" }) }, Libraries: { get: () => ({ editable: true }) }, DataObjectUtilities: { generateKey: () => "NEW" }, Annotations: { saveFromJSON: async (_item, value) => writes.push(value) } },
-    selectionForPaperQA: value => value,
   });
-  const result = { attachment: { id: 1 }, selections: [{ annotation: { position: { pageIndex: 3, rects: [[1, 2, 3, 4]] } } }] };
+  const result = { attachment: { id: 1 }, selections: [{ annotation: { text: "Source", sortIndex: "00003|000000|00000", position: { pageIndex: 3, rects: [[1, 2, 3, 4]] } } }] };
   await assert.rejects(save(result, "总结", "highlight", "invalid"), /颜色/);
   assert.equal(writes.length, 0);
   await save(result, "总结", "underline", "#12ab34");
   assert.equal(writes[0].type, "underline"); assert.equal(writes[0].color, "#12ab34");
   assert.equal(writes[0].position.pageIndex, 3);
   await save(result, "总结", "underline", "#12ab34"); assert.equal(writes.length, 1);
+});
+
+test("reader coordinates and annotation payloads never carry foreign objects across the save boundary", async () => {
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  const writes = [];
+  const target = { id: 42, libraryID: 1, attachmentContentType: "application/pdf" };
+  const Zotero = {
+    getMainWindow: () => ({ JSON }),
+    Items: { get: () => target }, Libraries: { get: () => ({ editable: true }) },
+    DataObjectUtilities: { generateKey: () => "KEY12345" },
+    Annotations: { saveFromJSON: async (attachment, data) => {
+      assert.equal(attachment, target);
+      assert.equal(Object.getPrototypeOf(data), Object.prototype);
+      assert.equal(Object.getPrototypeOf(data.position.rects[0]), Array.prototype);
+      writes.push(data);
+    } },
+  };
+  const api = runInNewContext(main.slice(main.indexOf("  async function saveSelectionTranslationAnnotation("),
+    main.indexOf("  function renderPaperQAPane(")) + "\n({saveSelectionTranslationAnnotation, saveQuestionAnnotations})", { Zotero });
+  const rects = [[10, 20, 30, 40]];
+  const denied = () => { throw new Error("Permission denied to pass object to privileged code"); };
+  rects.some = rects.map = rects[0].every = denied;
+  const annotation = { text: "errors", position: { pageIndex: 0, rects }, sortIndex: "00000|000001|00001" };
+  await api.saveSelectionTranslationAnnotation(42, { annotation, translation: "错误" }, "highlight", "#ffd400");
+  await api.saveQuestionAnnotations({ attachment: target, selections: [{ annotation }] }, "回答", "underline");
+  assert.deepEqual(writes.map(x => x.comment), ["错误", "回答"]);
+  assert.deepEqual(writes[0].position.rects, [[10, 20, 30, 40]]);
 });
 
 test("shared picker is loaded and bundled for sidebar and question dialog", async () => {
